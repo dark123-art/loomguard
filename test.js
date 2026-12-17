@@ -1,0 +1,11 @@
+const fs=require('fs');eval(fs.readFileSync('engine.js','utf8')+';global.E={model,needs,pSq,analyse,sampleRoad,parseTrace,sight}');
+const m=E.model({vo:90,vl:50,vc:80,S:300,gb:20,ga:15,Ll:4.5,Lo:4.5});
+console.log('worked example (90 vs 50 km/h, oncoming 80, 20+15 m gaps): t=%s s, need=%s m, margin at S=300: %s m',m.t.toFixed(2),m.need.toFixed(1),(300-m.need).toFixed(1));
+console.log('truck ahead needs more:',E.model({vo:90,vl:50,vc:80,S:300,gb:20,ga:15,Ll:12,Lo:4.5}).need.toFixed(0),'m');
+console.log('slower than lead -> impossible:',E.model({vo:50,vl:50,vc:80,S:300,gb:20,ga:15,Ll:4.5,Lo:4.5}).impossible);
+const cfg={al:45,ac:65,am:4,as:400},ns=E.needs(cfg);
+console.log('squeeze chance at S=150/300/500/700:',[150,300,500,700].map(S=>(E.pSq(ns,S)*100).toFixed(0)+'%').join(' '));
+console.log('sight on R=80 m, 4 m clear:',E.sight(80,4,400).toFixed(0),'m; on R=200:',E.sight(200,4,400).toFixed(0),'m; straight:',E.sight(Infinity,4,400));
+const a=E.analyse(E.sampleRoad(),cfg);
+console.log('sample road',Math.round(a.total),'m; stretches:',a.stretches.map(t=>t.len+'m mean '+(t.mean*100).toFixed(0)+'% minS '+Math.round(t.minS)).join(' | '));
+console.log('csv parse:',E.parseTrace('12.1,80.1\n12.2 80.2').length,'gpx parse:',E.parseTrace('<trkpt lon="80.5" lat="12.5"></trkpt>')[0].lat);

@@ -1,0 +1,132 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>LoomGuard</title>
+<meta name="claude:search" content="LoomGuard is an overtaking squeeze predictor for two-lane rural highways. A kinematic simulator shows whether an overtake can finish before an oncoming vehicle arrives, and a road audit scans a GPS trace for curves where sight distance is too short, ranks the worst stretches by simulated squeeze probability and suggests cheap fixes such as no-overtaking lines.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#e9ecef;--sf:#fff;--tx:#14181b;--mu:#5a646d;--ln:#d4d9de;--yl:#f2c230;--rd:#d6402f;--gr:#1f8a5b;--wn:#b9770e;--bl:#3f73c4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1214;--sf:#1a1f23;--tx:#eceff1;--mu:#9aa5ae;--ln:#2f373d;--gr:#4cc48f;--rd:#ee6a58;--wn:#e0a53a;--bl:#6c9be0}}
+:root[data-theme=dark]{--bg:#0f1214;--sf:#1a1f23;--tx:#eceff1;--mu:#9aa5ae;--ln:#2f373d;--gr:#4cc48f;--rd:#ee6a58;--wn:#e0a53a;--bl:#6c9be0}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 15px/1.5 Barlow,system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:14px}
+.hero{background:#16191c;color:#f3f4f5;border-radius:12px;padding:20px 20px 24px;margin-bottom:12px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:repeating-linear-gradient(90deg,var(--yl) 0 22px,transparent 22px 40px)}
+h1{font:700 38px/1 'Barlow Condensed',system-ui,sans-serif;margin:0}h1 b{color:var(--yl)}.sub{color:#b9c2c9;margin:8px 0 0;max-width:60ch}
+h2{font:700 21px/1.1 'Barlow Condensed',system-ui,sans-serif;margin:0 0 10px}h3{font:700 19px 'Barlow Condensed',system-ui,sans-serif;margin:0 0 6px}
+nav{display:flex;gap:6px;margin-bottom:12px}nav button{flex:1;padding:11px 6px;border:1px solid var(--ln);border-radius:8px;background:var(--sf);color:var(--tx);font:600 15px Barlow,system-ui,sans-serif;cursor:pointer}
+nav button[aria-selected=true]{background:#16191c;color:var(--yl);border-color:#16191c}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:16px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+label{display:block;font-weight:500}label span{float:right;font-weight:700}input[type=range]{width:100%;accent-color:#c99a0b}
+select,input[type=number],textarea{width:100%;padding:9px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+button.b{padding:11px 16px;border:0;border-radius:8px;background:var(--yl);color:#14181b;font:700 15px Barlow,system-ui,sans-serif;cursor:pointer}button.b.g{background:transparent;color:var(--tx);border:1px solid var(--ln)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--bl);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.mu{color:var(--mu)}small{color:var(--mu)}a{color:var(--bl)}
+canvas{width:100%;display:block;background:var(--bg);border:1px solid var(--ln);border-radius:10px}
+.verdict{display:inline-block;padding:4px 14px;border-radius:99px;color:#fff;font:700 18px 'Barlow Condensed',system-ui,sans-serif}.v-ok{background:var(--gr)}.v-mg{background:var(--wn)}.v-sq{background:var(--rd)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:12px 0}.stats>div{background:var(--bg);border-radius:10px;padding:8px 12px}.stats b{display:block;font:700 28px/1.1 'Barlow Condensed',system-ui,sans-serif}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:560px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--ln);vertical-align:top}th{color:var(--mu);font-weight:500;font-size:13px}
+@media(max-width:640px){main{padding-bottom:90px}nav{position:fixed;left:0;right:0;bottom:0;margin:0;z-index:9;gap:0;background:var(--sf);border-top:1px solid var(--ln);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}nav button{border:0;margin:0 2px}h1{font-size:32px}#sc{aspect-ratio:2/1!important}}
+@media print{nav,.noprint,.hero{display:none!important}body{background:#fff;color:#000}.card{border:0}section:not(#rep){display:none!important}#rep{display:block!important}}
+</style></head><body><main>
+<header class="hero"><h1>Loom<b>Guard</b></h1><p class="sub">Overtake squeeze predictor. Finds the stretches of two-lane highway where an overtake cannot finish before an oncoming vehicle arrives, and what cheap fix removes the risk.</p></header>
+<nav role="tablist"><button role="tab" aria-selected="true" data-t="sim">Simulator</button><button role="tab" aria-selected="false" data-t="aud">Road audit</button><button role="tab" aria-selected="false" data-t="rep">Report</button></nav>
+
+<section id="sim"><div class="card"><h2>Can this overtake finish?</h2>
+<p class="mu">Worst case: an oncoming vehicle first becomes visible at the available sight distance, just as you pull out. Constant speeds, 30 m minimum clearance.</p>
+<div class="grid">
+<label>Your speed <span id="o_vo">90</span> km/h<input type="range" id="vo" min="40" max="130" value="90"></label>
+<label>Vehicle ahead <span id="o_vl">50</span> km/h<input type="range" id="vl" min="15" max="90" value="50"></label>
+<label>Oncoming <span id="o_vc">80</span> km/h<input type="range" id="vc" min="0" max="130" value="80"></label>
+<label>Sight distance <span id="o_S">300</span> m<input type="range" id="S" min="60" max="800" step="10" value="300"></label>
+<label>Vehicle ahead is a<select id="lt"><option value="4.5">car (4.5 m)</option><option value="12">truck (12 m)</option></select></label>
+<label>Gaps before / after <span id="o_g">20 / 15</span> m<input type="range" id="g" min="8" max="40" value="20"></label></div></div>
+<div class="card"><div class="row"><span id="verdict" class="verdict v-ok">Clear</span><span id="vtext" class="mu"></span></div>
+<div class="stats"><div><b id="s_t">0</b><small>seconds to finish</small></div><div><b id="s_need">0</b><small>metres needed</small></div><div><b id="s_av">0</b><small>metres visible</small></div><div><b id="s_m">0</b><small>margin (m)</small></div></div>
+<canvas id="sc" style="aspect-ratio:860/200"></canvas><div class="row" style="margin-top:10px"><button class="b" id="play">Play overtake</button><button class="b g" id="reset">Reset</button></div></div></section>
+
+<section id="aud" hidden><div class="card"><h2>Audit a road</h2>
+<p class="mu">Load a GPS trace of a two-lane road (CSV of lat,lon per line, or a GPX file), or try the sample. LoomGuard measures the curves, estimates the sight distance they allow, and simulates many overtakes on every 10 m of road.</p>
+<div class="row noprint"><button class="b" id="sample">Load sample road</button><input type="file" id="file" accept=".gpx,.csv,.txt" style="width:auto"></div>
+<textarea id="paste" rows="3" placeholder="…or paste lat,lon lines here" style="margin-top:8px"></textarea><button class="b g" id="go" style="margin-top:8px">Analyse pasted trace</button></div>
+<div class="card"><h3>Assumptions you can change</h3><div class="grid">
+<label>Typical vehicle ahead <span id="o_al">45</span> km/h<input type="range" id="al" min="25" max="70" value="45"></label>
+<label>Typical oncoming <span id="o_ac">65</span> km/h<input type="range" id="ac" min="30" max="100" value="65"></label>
+<label>Clear view to roadside on curves <span id="o_am">4</span> m<input type="range" id="am" min="1" max="15" value="4"></label>
+<label>Best sight on a straight <span id="o_as">400</span> m<input type="range" id="as" min="150" max="800" step="10" value="400"></label></div></div>
+<div class="card"><canvas id="mc" style="aspect-ratio:860/420"></canvas><p class="mu" id="legend">Green = overtakes usually finish. Red = most simulated overtakes end in a squeeze.</p></div>
+<div class="card"><h3>Worst stretches</h3><div class="tw"><table><thead><tr><th>#</th><th>Length</th><th>Squeeze chance (avg / worst)</th><th>Shortest sight</th><th>Location</th><th>Suggested fix</th></tr></thead><tbody id="rows"></tbody></table></div></div></section>
+
+<section id="rep" hidden><div class="card"><h2>Overtaking risk report</h2><div class="row noprint"><input id="road" placeholder="Road or stretch name" style="max-width:300px"><button class="b" id="prt">Print or save as PDF</button></div><div id="repbody"></div></div></section>
+</main>
+<script>
+/*ENGINE*/
+const RAD=Math.PI/180;
+function model(p){const vo=p.vo/3.6,vl=p.vl/3.6,vc=p.vc/3.6;if(vo<=vl+0.5)return{impossible:true};
+ const rel=p.gb+p.Ll+p.ga+4.5,t=1+rel/(vo-vl),dO=vo*t,dC=vc*t,need=dO+dC+30;return{impossible:false,t,dO,dC,need,margin:p.S-need,rel}}
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function needs(cfg,N=800){const r=rng(7),g=()=>Math.sqrt(-2*Math.log(r()+1e-9))*Math.cos(6.2832*r()),out=[];
+ for(let i=0;i<N;i++){const vl=Math.max(25,cfg.al+8*g()),vo=vl+15+20*r(),vc=Math.min(100,Math.max(20,cfg.ac+12*g()));
+  const m=model({vo,vl,vc,S:0,gb:10+20*r(),ga:10+15*r(),Ll:r()<0.3?12:4.5});out.push(m.need)}return out.sort((a,b)=>a-b)}
+function pSq(ns,S){let lo=0,hi=ns.length;while(lo<hi){const m=(lo+hi)>>1;if(ns[m]>S)hi=m;else lo=m+1}return(ns.length-lo)/ns.length}
+function resample(pts){const k=Math.cos(pts[0].lat*RAD)*111320,kl=111320,xy=pts.map(p=>({x:(p.lon-pts[0].lon)*k,y:(p.lat-pts[0].lat)*kl}));
+ const out=[xy[0]];let need=10,cur=xy[0];
+ for(let i=1;i<xy.length;i++){let a=cur,b=xy[i],d=Math.hypot(b.x-a.x,b.y-a.y);
+  while(d>=need){const f=need/d;a={x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f};out.push(a);d=Math.hypot(b.x-a.x,b.y-a.y);need=10}
+  need-=d;cur=b}
+ return{xy:out,toLL:q=>({lat:pts[0].lat+q.y/kl,lon:pts[0].lon+q.x/k})}}
+function radius(a,b,c){const A=Math.abs((b.x-a.x)*(c.y-a.y)-(c.x-a.x)*(b.y-a.y))/2,x=Math.hypot(b.x-c.x,b.y-c.y),y=Math.hypot(a.x-c.x,a.y-c.y),z=Math.hypot(a.x-b.x,a.y-b.y);return A<1e-6?Infinity:x*y*z/(4*A)}
+function sight(R,m,smax){return Math.min(smax,R<=m/2?10:2*Math.sqrt(2*R*m-m*m))}
+function fixFor(minS,p){return minS<120?'Continuous no-overtaking line, signs and reflective studs':p>=0.6?'No-overtaking line plus speed advisory; consider a short passing lane':'Advisory sign and edge reflectors; review overtaking markings'}
+function analyse(pts,cfg){const rs=resample(pts),xy=rs.xy,ns=needs(cfg),segs=[];
+ for(let i=0;i<xy.length;i++){const a=xy[Math.max(0,i-3)],c=xy[Math.min(xy.length-1,i+3)],R=(i<3||i>xy.length-4)?Infinity:radius(a,xy[i],c),S=sight(R,cfg.am,cfg.as);segs.push({q:xy[i],R,S,p:pSq(ns,S)})}
+ const st=[];let cur=null;
+ segs.forEach((s,i)=>{if(s.p>=0.25){if(!cur){cur={a:i,b:i,ps:[],minS:1e9}}cur.b=i;cur.ps.push(s.p);cur.minS=Math.min(cur.minS,s.S)}else if(cur){st.push(cur);cur=null}});
+ if(cur)st.push(cur);
+ const stretches=st.map(c=>{const mean=c.ps.reduce((x,y)=>x+y,0)/c.ps.length,mid=segs[(c.a+c.b)>>1].q,len=(c.b-c.a+1)*10;return{len,mean,max:Math.max(...c.ps),minS:c.minS,loc:rs.toLL(mid),fix:fixFor(c.minS,mean),score:mean*len,a:c.a,b:c.b}}).sort((x,y)=>y.score-x.score);
+ return{segs,stretches,total:xy.length*10}}
+function sampleRoad(){const prof=[[600,0],[200,150],[500,0],[150,-80],[400,0],[250,200],[300,0]];let x=0,y=0,h=0.3;const pts=[];
+ for(const[L,R]of prof)for(let s=0;s<L;s+=5){pts.push({lat:12.8723+y/111320,lon:80.2185+x/(111320*Math.cos(12.8723*RAD))});h+=R?5/R:0;x+=5*Math.cos(h);y+=5*Math.sin(h)}return pts}
+function parseTrace(t){const pts=[];if(/<trkpt/i.test(t)){(t.match(/<trkpt[^>]*>/gi)||[]).forEach(m=>{const a=/lat="([^"]+)"/i.exec(m),o=/lon="([^"]+)"/i.exec(m);if(a&&o)pts.push({lat:+a[1],lon:+o[1]})})}
+ else t.split(/\r?\n/).forEach(l=>{const m=l.match(/(-?\d+\.?\d*)[,\s;]+(-?\d+\.?\d*)/);if(m&&Math.abs(+m[1])<=90&&Math.abs(+m[2])<=180)pts.push({lat:+m[1],lon:+m[2]})});return pts}
+/*END*/
+const $=s=>document.querySelector(s);let audit=null;
+function show(t){document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==t);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));draw();renderRep()}
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
+const P=()=>({vo:+$('#vo').value,vl:+$('#vl').value,vc:+$('#vc').value,S:+$('#S').value,gb:+$('#g').value,ga:Math.round(+$('#g').value*0.75),Ll:+$('#lt').value,Lo:4.5});
+function simUI(){['vo','vl','vc','S'].forEach(k=>$('#o_'+k).textContent=$('#'+k).value);$('#o_g').textContent=$('#g').value+' / '+Math.round($('#g').value*0.75);
+ const p=P(),m=model(p),v=$('#verdict');
+ if(m.impossible){v.textContent='No overtake';v.className='verdict v-sq';$('#vtext').textContent='You are not faster than the vehicle ahead.';['t','need','m'].forEach(k=>$('#s_'+k).textContent='–')}
+ else{const r=m.margin<0?['Squeeze','v-sq','Oncoming vehicle closes within 30 m before you are back in lane.']:m.margin<0.2*m.need?['Marginal','v-mg','Finishes, but with under 20% spare distance.']:['Clear','v-ok','Finishes with spare distance in this worst case.'];
+  v.textContent=r[0];v.className='verdict '+r[1];$('#vtext').textContent=r[2];$('#s_t').textContent=m.t.toFixed(1);$('#s_need').textContent=Math.round(m.need);$('#s_m').textContent=Math.round(m.margin)}
+ $('#s_av').textContent=p.S;frame(0)}
+function cv(id){const c=$(id),r=c.getBoundingClientRect(),d=2;if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d)}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,W:r.width,H:r.height}}
+function frame(tau){const{x,W,H}=cv('#sc'),p=P(),m=model(p);x.clearRect(0,0,W,H);if(!W)return;
+ const sx=(W-30)/(p.S+60),X=v=>10+(v+10)*sx,top=H*0.34,bot=H*0.66,rh=H*0.17;
+ x.fillStyle='#3a4046';x.fillRect(0,H*0.2,W,H*0.6);x.strokeStyle='#f2c230';x.setLineDash([14,10]);x.lineWidth=2;x.beginPath();x.moveTo(0,H/2);x.lineTo(W,H/2);x.stroke();x.setLineDash([]);
+ const vo=p.vo/3.6,vl=p.vl/3.6,vc=p.vc/3.6,done=m.impossible?1e9:m.t;let t=tau,hit=false;
+ const gap=t=>(p.S-vc*t)-vo*t;if(!m.impossible&&t>0&&t<done&&gap(t)<=30){t=(p.S-30)/(vo+vc);hit=true}
+ const xo=vo*t,inOpp=t>0&&t<done,xl=p.gb+vl*t,xc=p.S-vc*t;
+ const car=(a,L,y,c)=>{x.fillStyle=c;x.fillRect(X(a),y-rh/2,L*sx,rh)};
+ car(xl,p.Ll,top,'#9aa5ae');car(xo-4.5,4.5,inOpp?bot:top,'#f2c230');if(p.vc>0)car(xc,4.5,bot,'#d6402f');
+ x.fillStyle='#fff';x.font='600 12px system-ui';x.fillText('your lane',8,H*0.2-4);x.fillText('oncoming lane',8,H*0.8+14);
+ if(hit){x.fillStyle='#d6402f';x.font='700 22px system-ui';x.fillText('SQUEEZE',W/2-40,H*0.12)}
+ return hit}
+let raf;function play(){cancelAnimationFrame(raf);const t0=performance.now();const step=n=>{const tau=(n-t0)/1000*0.7;const hit=frame(tau);const m=model(P());if(!hit&&(m.impossible?tau<8:tau<m.t+1))raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}
+['vo','vl','vc','S','g','lt'].forEach(k=>$('#'+k).oninput=()=>{cancelAnimationFrame(raf);simUI()});$('#play').onclick=play;$('#reset').onclick=()=>{cancelAnimationFrame(raf);frame(0)};
+const cfg=()=>({al:+$('#al').value,ac:+$('#ac').value,am:+$('#am').value,as:+$('#as').value});
+function run(pts){if(pts.length<20){alert('Need at least 20 GPS points.');return}audit=analyse(pts,cfg());audit.pts=pts;draw();renderRows();renderRep()}
+['al','ac','am','as'].forEach(k=>$('#'+k).oninput=()=>{$('#o_'+k).textContent=$('#'+k).value;if(audit)run(audit.pts)});
+$('#sample').onclick=()=>run(sampleRoad());$('#go').onclick=()=>run(parseTrace($('#paste').value));
+$('#file').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(t=>run(parseTrace(t)))};
+function draw(){frame(0);if($('#aud').hidden)return;const{x,W,H}=cv('#mc');x.clearRect(0,0,W,H);if(!audit||!W){x.fillStyle=getComputedStyle(document.body).color;x.font='15px system-ui';x.fillText('Load a road to see the audit.',16,30);return}
+ const q=audit.segs.map(s=>s.q),xs=q.map(p=>p.x),ys=q.map(p=>p.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),w=Math.max(x1-x0,1),h=Math.max(y1-y0,1),s=Math.min((W-60)/w,(H-60)/h),ox=30+((W-60)-w*s)/2,oy=H-30-((H-60)-h*s)/2,T=p=>[ox+(p.x-x0)*s,oy-(p.y-y0)*s];
+ x.lineCap='round';x.lineWidth=7;audit.segs.forEach((g,i)=>{if(!i)return;x.strokeStyle='hsl('+(120*(1-g.p))+',70%,42%)';x.beginPath();x.moveTo(...T(audit.segs[i-1].q));x.lineTo(...T(g.q));x.stroke()});
+ x.font='700 14px system-ui';audit.stretches.slice(0,8).forEach((t,i)=>{const[px,py]=T(audit.segs[(t.a+t.b)>>1].q);x.fillStyle='#14181b';x.beginPath();x.arc(px,py-16,11,0,7);x.fill();x.fillStyle='#fff';x.fillText(i+1,px-4,py-11)})}
+const LOC=l=>l.lat.toFixed(5)+', '+l.lon.toFixed(5)+' <a href="https://www.google.com/maps?q='+l.lat.toFixed(6)+','+l.lon.toFixed(6)+'" target="_blank" rel="noopener">open</a>';
+function renderRows(){$('#rows').innerHTML=audit&&audit.stretches.length?audit.stretches.slice(0,10).map((t,i)=>'<tr><td>'+(i+1)+'</td><td>'+t.len+' m</td><td>'+Math.round(t.mean*100)+'% / '+Math.round(t.max*100)+'%</td><td>'+Math.round(t.minS)+' m</td><td>'+LOC(t.loc)+'</td><td>'+t.fix+'</td></tr>').join(''):'<tr><td colspan="6" class="mu">'+(audit?'No stretch above the 25% squeeze threshold under these assumptions.':'Nothing loaded yet.')+'</td></tr>'}
+const esc=t=>String(t).replace(/[<>&"]/g,'');
+function renderRep(){const b=$('#repbody');if(!audit){b.innerHTML='<p class="mu">Run a road audit first.</p>';return}const s=audit.stretches,c=cfg();
+ b.innerHTML='<h3>'+esc($('#road').value||'(road not named)')+'</h3><p>'+new Date().toLocaleDateString()+' · '+Math.round(audit.total)+' m analysed · '+s.length+' stretch'+(s.length==1?'':'es')+' above a 25% squeeze chance.</p><div class="tw"><table><thead><tr><th>#</th><th>Length</th><th>Squeeze chance</th><th>Shortest sight</th><th>Location</th><th>Suggested fix</th></tr></thead><tbody>'+s.slice(0,10).map((t,i)=>'<tr><td>'+(i+1)+'</td><td>'+t.len+' m</td><td>'+Math.round(t.mean*100)+'% avg, '+Math.round(t.max*100)+'% worst</td><td>'+Math.round(t.minS)+' m</td><td>'+LOC(t.loc)+'</td><td>'+t.fix+'</td></tr>').join('')+'</tbody></table></div><p class="mu"><b>How to read this.</b> Squeeze chance is the share of 800 simulated overtakes that cannot finish before an oncoming vehicle, first visible at the available sight distance, closes within 30 m. Assumed: vehicle ahead about '+c.al+' km/h, oncoming about '+c.ac+' km/h, clear view to the roadside on curves '+c.am+' m, best straight-road sight '+c.as+' m. It is a model, not a crash rate. Hills and crests are not modelled, GPS noise can exaggerate curves, and sight distance on real curves depends on trees and walls. Verify on site and compare with IRC:66 before marking changes.</p>'}
+$('#road').oninput=renderRep;$('#prt').onclick=()=>print();addEventListener('resize',draw);simUI();
+</script></body></html>
